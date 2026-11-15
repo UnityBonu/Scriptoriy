@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}{% block title %}Рейтинг · Скрипторий{% endblock %}{% block body %}
+{% load extras %}
+<main class="wrap"><div class="row spread"><h1>Летопись года</h1>
+<form method="get" style="margin:0"><select name="year" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form></div>
+<p class="muted">Баллы: за каждое сданное занятие, плюс бонус тем, кто сдал первым.</p>
+<div class="podium">{% for r in top %}<div class="place p{{ r.rank }}"><span class="n">{{ r.rank }}</span><b>{{ r.name }}</b><span>{{ r.points }} баллов</span>
+<small>{{ prizes|get:r.rank }}</small></div>{% endfor %}</div>
+<table class="tbl"><thead><tr><th>Место</th><th>Студент</th><th>Уровень</th><th>Занятий</th><th>Баллы</th></tr></thead><tbody>
+{% for r in rows %}<tr {% if r.student_id == user.id %}class="me"{% endif %}><td>{{ r.rank }}</td><td>{{ r.name }}</td><td>{{ r.level }}</td><td>{{ r.n }}</td><td><b>{{ r.points }}</b></td></tr>
+{% empty %}<tr><td colspan="5" class="muted">За этот год пока нет завершённых занятий.</td></tr>{% endfor %}</tbody></table></main>{% endblock %}

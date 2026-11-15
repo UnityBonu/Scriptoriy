@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}{% block body %}
+<main class="wrap"><h1>Доска преподавателя</h1>
+<div class="cols" style="margin-top:18px">
+ <section class="card"><h3>Код класса</h3><div class="code-chip">{{ class_code }}</div>
+  <p class="muted" style="margin-top:12px">Студент вводит его при регистрации или на своей доске. Только студенты из списка считаются в диаграмме «Не заходили».</p></section>
+ <section class="card"><h3>Мой класс <span id="rcount"></span></h3><div id="roster" class="roster"><p class="muted">Пока никого. Раздайте код класса.</p></div></section>
+</div>
+<h2>Новое занятие</h2>
+<form method="post" action="{% url 'lesson_new' %}" class="row">{% csrf_token %}
+<input name="title" placeholder="Название занятия, например: Делаем кнопку"><button class="btn">Открыть занятие</button></form>
+<div class="list">{% for l in lessons %}<a class="item" href="{% if l.is_active %}{% url 'lesson_live' l.pk %}{% else %}{% url 'lesson_report' l.pk %}{% endif %}"><b>{{ l.title }}</b>
+<span class="muted">{{ l.created|date:"d.m.Y H:i" }} · {% if l.is_active %}идёт{% else %}итоги{% endif %}</span></a>
+{% empty %}<p class="muted">Занятий пока нет.</p>{% endfor %}</div></main>
+<script>
+const roster_ = document.getElementById('roster');
+async function roster() { try { const d = await api('/api/roster/'); rcount.textContent = d.students.length ? `· ${d.students.filter(s => s.online).length} в сети из ${d.students.length}` : '';
+  if (d.students.length) roster_.innerHTML = d.students.map(s => `<div class="rrow"><span class="av" style="background:${hue(s.name)}">${esc(initials(s.name))}<i class="pres ${s.online ? 'on' : ''}"></i></span>${esc(s.name)}<small class="muted">${s.online ? 'в сети' : 'не в сети'}</small><button class="x" data-uid="${s.uid}" title="Убрать из класса" aria-label="Убрать из класса">×</button></div>`).join('');
+  else roster_.innerHTML = '<p class="muted">Пока никого. Раздайте код класса.</p>'; } catch (e) {} }
+roster_.onclick = async e => { const b = e.target.closest('.x'); if (!b || !confirm('Убрать студента из класса? Он перестанет считаться в «Не заходили».')) return; await api('/api/roster/remove/', {uid: +b.dataset.uid}); roster(); };
+roster(); setInterval(roster, 8000);
+</script>{% endblock %}

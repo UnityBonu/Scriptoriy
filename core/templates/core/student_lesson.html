@@ -1,0 +1,77 @@
+{% extends "core/base.html" %}{% block title %}{{ lesson.title }}{% endblock %}
+{% block head %}{% include "core/cm.html" %}{% endblock %}
+{% block body %}
+<div id="tbar" class="tbar" hidden><span>Осталось времени</span><b id="tleft">00:00</b><span id="tmsg"></span></div>
+<main class="wrap">
+<div class="panel-head"><div><h1>{{ lesson.title }}</h1><span class="muted">Код преподавателя. Скопируйте его в свой редактор.</span></div>
+<div class="row"><button class="btn ghost" id="helpbtn">Нужна помощь</button><button class="btn ghost" id="copybtn">Копировать</button><button class="btn" id="fin">Я закончил(а)</button></div></div>
+
+<div id="result" class="card" {% if not part.finished_at %}hidden{% endif %} style="margin-bottom:16px"><h3>Готово, преподаватель знает</h3>
+<p class="big"><span id="rpts">{{ part.points }}</span> <small>баллов за занятие</small></p><p id="rbonus" class="muted"></p><a href="{% url 'home' %}">На мою доску</a></div>
+
+<div class="tabs" id="tabs"></div>
+<div class="codebox"><div id="editor"></div>
+<div id="empty" class="empty-code"><p>Преподаватель пока не выложил код. Смотрите на доску.<br>Когда он выложит код, он появится здесь, и его можно будет скопировать.</p></div></div>
+</main>
+<div id="ov" class="ov" hidden><div class="ovbox"><h2 id="ovt"></h2><p id="ovp"></p><button class="btn" id="ovb">Понятно</button></div></div>
+{% include "core/cm_js.html" %}
+<script>
+const pk = {{ lesson.pk }};
+let finished = {% if part.finished_at %}true{% else %}false{% endif %};
+let tfiles = {}, docs = {}, cur = null, lastBc = null, timerKey = null, timerEnd = 0, timerTotal = 0, warned = false, ended = false, help = false;
+const cm = CodeMirror(document.getElementById('editor'), {theme:cmTheme(), lineNumbers:true, lineWrapping:true, readOnly:true});
+addEventListener('themechange', () => cm.setOption('theme', cmTheme()));
+
+function overlay(t, p, k) { ovt.textContent = t; ovp.textContent = p; ov.dataset.k = k || ''; ov.hidden = false; }
+ovb.onclick = () => ov.hidden = true;
+
+// код преподавателя: по документу на файл, текст обновляется только если он изменился
+function applyFiles(files) {
+  const old = Object.keys(tfiles).join('|'); tfiles = files || {};
+  for (const n in docs) if (!(n in tfiles)) delete docs[n];
+  for (const n in tfiles) { if (!docs[n]) docs[n] = CodeMirror.Doc(tfiles[n], modeFor(n)); else if (docs[n].getValue() !== tfiles[n]) docs[n].setValue(tfiles[n]); }
+  if (!cur || !(cur in tfiles)) cur = Object.keys(tfiles)[0];
+  if (Object.keys(tfiles).join('|') !== old) renderTabs();
+  const has = Object.values(tfiles).some(x => x.trim()); empty.hidden = has; copybtn.disabled = !has;
+}
+function renderTabs() { tabs.innerHTML = Object.keys(tfiles).map(n => `<button class="tab ${n === cur ? 'on' : ''}" data-n="${esc(n)}">${esc(n)}</button>`).join(''); if (cur) cm.swapDoc(docs[cur]); }
+tabs.onclick = e => { const b = e.target.closest('.tab'); if (b) { cur = b.dataset.n; renderTabs(); } };
+copybtn.onclick = async () => { const x = tfiles[cur] || ''; try { await navigator.clipboard.writeText(x); } catch (e) { const ta = document.createElement('textarea'); ta.value = x; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  copybtn.textContent = 'Скопировано'; setTimeout(() => copybtn.textContent = 'Копировать', 1500); };
+
+// таймер
+function applyTimer(t) {
+  if (!t) { tbar.hidden = true; timerEnd = 0; return; }
+  if (t.end !== timerKey) { timerKey = t.end; warned = ended = false; }
+  timerEnd = performance.now() / 1000 + t.remaining; timerTotal = t.total; tbar.hidden = false;
+}
+setInterval(() => {
+  if (!timerEnd) return;
+  const r = Math.max(0, Math.round(timerEnd - performance.now() / 1000)), warnAt = Math.min(60, Math.round(timerTotal * 0.25));
+  tleft.textContent = String(Math.floor(r / 60)).padStart(2, '0') + ':' + String(r % 60).padStart(2, '0');
+  tbar.className = 'tbar' + (r === 0 ? ' end' : r <= warnAt ? ' warn' : '');
+  if (r > 0 && r <= warnAt && !warned) { warned = true; tmsg.textContent = 'Время заканчивается, поторопитесь!'; if (!finished) { alarm(); buzz([200,100,200]); } }
+  if (r === 0 && !ended) { ended = true; tmsg.textContent = 'Время вышло!'; if (!finished) { overlay('Время вышло', 'Нажмите «Я закончил(а)», когда будете готовы.', 'bad'); alarm(); buzz([500]); } }
+}, 250);
+
+helpbtn.onclick = () => { help = !help; helpbtn.textContent = help ? 'Помощь не нужна' : 'Нужна помощь'; helpbtn.classList.toggle('on', help); sync(); };
+
+function afterSync(d) {
+  applyFiles(d.files);
+  if (lastBc === null) lastBc = d.bc.id; else if (d.bc.id > lastBc) { lastBc = d.bc.id; overlay('Внимание!', d.bc.text, 'bc'); chime(); buzz([200,100,200]); }
+  applyTimer(d.timer);
+}
+function showResult(d) {
+  finished = true; rpts.textContent = d.points; result.hidden = false; fin.disabled = helpbtn.disabled = true;
+  rbonus.textContent = d.place ? `Вы закончили ${d.place}-м(й)${d.bonus ? ', бонус за скорость +' + d.bonus : ''}.` : ''; chime(); buzz([100,50,100]);
+}
+fin.onclick = async () => { audioUnlock(); if (!confirm('Отметить, что вы закончили? Отменить это будет нельзя.')) return;
+  try { showResult(await api(`/api/lesson/${pk}/finish/`, {})); } catch (e) {} };
+async function sync() {
+  try { const d = await api(`/api/lesson/${pk}/sync/`, {help});
+    afterSync(d); if (!d.active && !finished) { alert('Занятие закрыто преподавателем'); location.href = '/home/'; }
+  } catch (e) {}
+}
+if (finished) fin.disabled = helpbtn.disabled = true;
+sync(); setInterval(sync, 3000);
+</script>{% endblock %}

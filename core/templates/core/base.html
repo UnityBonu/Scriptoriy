@@ -1,0 +1,58 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf_token }}">
+<title>{% block title %}Скрипторий{% endblock %}</title>
+<script>
+document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+// ---- общие помощники (определены в <head>, поэтому доступны всем страницам) ----
+window.esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.cmTheme = () => document.documentElement.dataset.theme === 'dark' ? 'material-darker' : 'eclipse';
+window.api = async (url, body) => {
+  try {
+    const r = await fetch(url, body === undefined ? {} : {method:'POST', headers:{'X-CSRFToken':document.querySelector('meta[name=csrf]').content,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error('bad');
+    const b = document.getElementById('banner'); if (b) b.hidden = true; return await r.json();
+  } catch (e) { const b = document.getElementById('banner'); if (b) { b.hidden = false; b.textContent = 'Нет связи с сервером, либо в этом браузере вы вошли под другой ролью. Вторую роль откройте в режиме инкогнито или в другом браузере и обновите страницу.'; } throw e; }
+};
+window.modeFor = n => ({html:'htmlmixed',htm:'htmlmixed',css:'css',js:'javascript',json:{name:'javascript',json:true},py:'python',dart:'text/x-dart',java:'text/x-java',cpp:'text/x-c++src',c:'text/x-csrc',cs:'text/x-csharp',kt:'text/x-kotlin'})[n.split('.').pop().toLowerCase()] || 'text/plain';
+let _ac;
+window.audioUnlock = () => { try { _ac = _ac || new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); } catch (e) {} };
+window.tone = (f, at, dur, type, vol) => { if (!_ac) return; const o = _ac.createOscillator(), g = _ac.createGain(), t = _ac.currentTime + at; o.type = type || 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(vol || .2, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(_ac.destination); o.start(t); o.stop(t + dur); };
+window.chime = () => { tone(880, 0, .25); tone(1318, .18, .45); };                 // «динь-динь»
+window.fanfare = () => [523, 659, 784, 1047, 1318].forEach((f, i) => tone(f, i * .13, .4, 'triangle'));
+window.alarm = () => [0, .3, .6].forEach(t => tone(660, t, .2, 'square', .12));
+window.buzz = p => { try { if (p && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+// Диаграмма: a сдали, b в процессе, c не заходили
+window.donut = (el, pctEl, a, b, c) => { const t = a + b + c; if (!t) { el.style.background = 'var(--line)'; pctEl.textContent = '—'; return; }
+  const x = a * 100 / t, y = x + b * 100 / t; el.style.background = 'conic-gradient(var(--s-done) 0 ' + x + '%, var(--s-active) ' + x + '% ' + y + '%, var(--s-off) ' + y + '% 100%)'; pctEl.textContent = Math.round(x) + '%'; };
+window.initials = n => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+window.hue = n => ['#004C94', '#006ECF', '#028183', '#0FA69D', '#52647A'][[...n].reduce((s, c) => s + c.charCodeAt(0), 0) % 5];
+addEventListener('pointerdown', audioUnlock, {once:true}); addEventListener('keydown', audioUnlock, {once:true});
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'core/skriptoriy.css' %}">
+{% block head %}{% endblock %}
+</head><body>
+<header class="top">
+  <a class="brand" href="/">
+    <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#006ECF"/><stop offset="1" stop-color="#00D4C6"/></linearGradient></defs>
+      <rect width="28" height="28" rx="8" fill="url(#bg)"/><path d="M11 9l-5 5 5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="17" width="7" height="2.4" rx="1.2" fill="#fff"/></svg>
+    <span class="word">Скрипторий</span></a>
+  <nav>
+    {% if role %}<a href="{% url 'home' %}">Доска</a><a href="{% url 'rating' %}">Рейтинг</a>{% endif %}
+    <button class="icon" id="theme" title="Светлая / тёмная тема" aria-label="Сменить тему"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 2a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
+    {% if user.is_authenticated %}<span class="who">{{ me_name }}</span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Выйти</button></form>{% endif %}
+  </nav>
+</header>
+<div id="banner" hidden></div>
+{% block body %}{% endblock %}
+<script>
+document.getElementById('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); dispatchEvent(new Event('themechange')); };
+{% if role == 'student' %}setInterval(() => fetch('/api/ping/').catch(() => {}), 15000);{% endif %}
+</script>
+</body></html>

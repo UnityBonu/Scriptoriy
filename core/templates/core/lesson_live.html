@@ -1,0 +1,98 @@
+{% extends "core/base.html" %}{% block title %}{{ lesson.title }}{% endblock %}
+{% block head %}{% include "core/cm.html" %}{% endblock %}
+{% block body %}
+<main class="wrap">
+<div class="row spread"><div><h1>{{ lesson.title }}</h1><span class="muted">Студенты вводят PIN на своей доске. Он меняется каждую минуту, вошедшие остаются в занятии.</span></div>
+<div><div class="pinbox"><span id="pin">······</span></div><small id="ttl" class="muted pin-ttl"></small></div></div>
+
+<div class="cols ctl">
+ <section class="card"><h3>Таймер</h3><div class="row wrap-row"><input id="tmin" type="number" min="1" max="240" value="10" style="width:64px"><span class="muted">мин</span>
+  <button class="btn sm" id="tstart">Запустить</button><button class="btn ghost sm" id="tstop">Стоп</button></div><p class="big" id="tshow">--:--</p></section>
+ <section class="card"><h3>Сообщение студентам</h3>
+  <div class="chips"><button class="chip" data-t="Внимание на доску!">Внимание на доску</button><button class="chip" data-t="Остановитесь и слушаем">Остановитесь, слушаем</button><button class="chip" data-t="Проверяем работы, заканчиваем">Заканчиваем</button></div>
+  <div class="row"><input id="bctext" placeholder="Своё сообщение"><button class="btn" id="bcsend">Отправить</button></div></section>
+ <section class="card"><h3>Уведомления</h3>
+  <label class="fld">Вибрация, когда все закончили<select id="vib"><option value="off">Без вибрации</option><option value="short">Короткая</option><option value="double">Двойная</option><option value="long">Длинная</option><option value="sos">Морзе: SOS</option></select></label>
+  <label class="chk"><input type="checkbox" id="snd"> Звук «динь-динь» при завершении</label>
+  <div class="row wrap-row"><button class="btn ghost sm" id="ntf">Уведомления браузера</button><button class="btn ghost sm" id="test">Проверить</button></div></section>
+</div>
+
+<div class="row spread"><div class="legend"><span><i class="dot active"></i>в занятии</span><span><i class="dot done"></i>закончил</span><span><i class="dot offline"></i>нет связи</span><span><i class="dot waiting"></i>на сайте, не в занятии</span><span><i class="dot absent"></i>не в сети</span></div><b id="count" class="muted"></b></div>
+<div class="bar"><i id="prog" style="width:0"></i></div>
+<div class="row dn-row"><div class="donut" id="dn"><span id="dpct"></span></div><ul class="legend2" id="dleg"></ul></div>
+<div id="grid" class="grid"><p class="muted">Ждём студентов…</p></div>
+
+<h2>Код занятия <span class="muted" id="saved"></span></h2>
+<p class="muted">Вставьте сюда код, который вы показываете на доске. Студенты увидят его у себя и смогут скопировать в свой редактор. Вставлять можно в любой момент: например, в конце занятия для тех, кто не успел записать.</p>
+<div class="tabs" id="tabs"></div><div id="editor"></div>
+<p class="row" style="margin-top:14px"><button class="btn ghost" id="addfile">+ Файл</button><button class="btn ghost" id="delfile">Удалить файл</button><button class="btn ghost" id="endbtn" style="margin-left:auto">Закрыть занятие</button></p>
+</main>
+<div id="toasts"></div>
+{% include "core/cm_js.html" %}
+{{ lesson.files|json_script:"files-data" }}
+<script>
+const pk = {{ lesson.pk }}, ctl = b => api(`/api/lesson/${pk}/ctl/`, b);
+const label = {active:'в занятии', done:'закончил(а)', offline:'нет связи', waiting:'на сайте, не в занятии', absent:'не в сети'};
+const VIB = {off:null, short:[200], double:[150,100,150], long:[700], sos:[100,60,100,60,100,200,300,60,300,60,300,200,100,60,100,60,100]};
+
+// ---- файлы преподавателя ----
+const cm = CodeMirror(document.getElementById('editor'), {theme:cmTheme(), lineNumbers:true, tabSize:2});
+addEventListener('themechange', () => cm.setOption('theme', cmTheme()));
+const docs = {}; let cur = null;
+const mk = (n, t) => docs[n] = CodeMirror.Doc(t || '', modeFor(n));
+Object.entries(JSON.parse(document.getElementById('files-data').textContent)).forEach(([n, t]) => mk(n, t)); cur = Object.keys(docs)[0];
+const getFiles = () => Object.fromEntries(Object.entries(docs).map(([n, d]) => [n, d.getValue()]));
+function renderTabs() { tabs.innerHTML = Object.keys(docs).map(n => `<button class="tab ${n === cur ? 'on' : ''}" data-n="${esc(n)}">${esc(n)}</button>`).join(''); cm.swapDoc(docs[cur]); }
+tabs.onclick = e => { const b = e.target.closest('.tab'); if (b) { cur = b.dataset.n; renderTabs(); } };
+let t; function save() { saved.textContent = 'сохраняется…'; clearTimeout(t); t = setTimeout(async () => { try { await ctl({action:'files', files:getFiles()}); saved.textContent = 'сохранено, студенты увидят за пару секунд'; } catch (e) { saved.textContent = 'не сохранено'; } }, 800); }
+cm.on('change', save);
+addfile.onclick = () => { const n = (prompt('Имя файла, например reset.css или main.dart') || '').trim(); if (!/^[\w.\-]{1,40}$/.test(n) || docs[n] || Object.keys(docs).length >= 12) return; mk(n, ''); cur = n; renderTabs(); save(); };
+delfile.onclick = () => { if (Object.keys(docs).length < 2 || !confirm('Удалить файл ' + cur + '?')) return; delete docs[cur]; cur = Object.keys(docs)[0]; renderTabs(); save(); };
+renderTabs();
+
+// ---- уведомления ----
+const S = Object.assign({snd:true, vib:'double', ntf:false}, JSON.parse(localStorage.getItem('alerts') || '{}'));
+snd.checked = S.snd; vib.value = S.vib; const saveS = () => localStorage.setItem('alerts', JSON.stringify(S));
+snd.onchange = () => { S.snd = snd.checked; saveS(); audioUnlock(); }; vib.onchange = () => { S.vib = vib.value; saveS(); buzz(VIB[S.vib]); };
+ntf.onclick = async () => { if (!window.Notification) return toast('Браузер не поддерживает уведомления'); S.ntf = (await Notification.requestPermission()) === 'granted'; saveS(); toast(S.ntf ? 'Уведомления включены' : 'Уведомления запрещены в браузере'); };
+test.onclick = () => { audioUnlock(); notify('all', 'Проверка уведомления'); };
+function notify(kind, text) {
+  if (S.snd) (kind === 'all' ? fanfare : chime)();
+  buzz(kind === 'all' ? VIB[S.vib] : [120]);
+  if (kind === 'all' && S.ntf && window.Notification && Notification.permission === 'granted') new Notification('Скрипторий', {body: text});
+}
+function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; toasts.append(d); setTimeout(() => d.remove(), 8000); }
+
+// ---- таймер, сообщения ----
+let tEnd = 0;
+tstart.onclick = () => { audioUnlock(); ctl({action:'timer', minutes: +tmin.value}).then(poll); };
+tstop.onclick = () => ctl({action:'timer_stop'}).then(poll);
+setInterval(() => { if (!tEnd) { tshow.textContent = '--:--'; return; } const r = Math.max(0, Math.round(tEnd - performance.now() / 1000));
+  tshow.textContent = r ? String(Math.floor(r / 60)).padStart(2, '0') + ':' + String(r % 60).padStart(2, '0') : 'Время вышло'; }, 250);
+const send = text => text && ctl({action:'broadcast', text}).then(() => toast('Отправлено на экраны студентов'));
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.dataset.t));
+bcsend.onclick = () => { send(bctext.value.trim()); bctext.value = ''; };
+endbtn.onclick = async () => { if (confirm('Закрыть занятие? Студенты, которые не нажали «Я закончил(а)», баллов не получат.')) { await ctl({action:'close'}); location.href = `/teacher/lesson/${pk}/report/`; } };
+
+// ---- живая доска ----
+const done = new Set(); let first = true, left = 0, allDone = false;
+async function poll() {
+  try {
+    const d = await api(`/api/lesson/${pk}/state/`), all = d.students, P = all.filter(s => s.id), n = P.length, f = P.filter(s => s.status === 'done').length;
+    if (pin.textContent !== d.pin) pin.textContent = d.pin; left = d.ttl;
+    tEnd = d.timer ? performance.now() / 1000 + d.timer.remaining : 0;
+    count.textContent = n ? `Закончили: ${f} из ${n}` : ''; prog.style.width = n ? (f * 100 / n) + '%' : '0';
+    const absent = all.length - n;   // есть в списке класса, но в этом занятии не участвует
+    donut(dn, dpct, f, n - f, absent);
+    dleg.innerHTML = `<li><i class="dot k-done"></i>Закончили: ${f}</li><li><i class="dot k-prog"></i>В процессе: ${n - f}</li><li><i class="dot k-none"></i>Не заходили: ${absent}</li>`;
+    P.forEach(s => { if (s.status === 'done' && !done.has(s.id)) { done.add(s.id); if (!first) { toast(`${s.name} закончил(а)`); notify('one'); } } });
+    if (!first && n > 0 && f === n && !allDone) { toast('Все закончили!'); notify('all', 'Все студенты закончили работу'); }
+    allDone = n > 0 && f === n; first = false;
+    grid.innerHTML = all.length ? all.map(s => `<div class="tile ${s.status}">
+      <span class="av" style="background:${hue(s.name)}">${esc(initials(s.name))}<i class="pres ${s.online ? 'on' : ''}"></i></span>
+      <span class="tt"><b>${esc(s.name)}</b>${s.help ? '<span class="help">нужна помощь</span>' : ''}<span class="st">${label[s.status]}${s.status === 'done' && s.place ? ' · ' + s.place + '-й' : ''}</span></span></div>`).join('') : '<p class="muted">Пока никого. Раздайте код класса и PIN.</p>';
+  } catch (e) {}
+}
+setInterval(() => { left = Math.max(0, left - 1); ttl.textContent = `новый PIN через ${left} с`; if (left === 0) poll(); }, 1000);
+poll(); setInterval(poll, 3000);
+</script>{% endblock %}

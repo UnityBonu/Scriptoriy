@@ -1,0 +1,14 @@
+{% load static %}<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Сертификат</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F5F7FA;font-family:'Inter',sans-serif;color:#2D3F54;display:grid;place-items:center;min-height:100vh;padding:20px}
+.sheet{position:relative;background:#fff;width:min(980px,100%);aspect-ratio:1.414;padding:6%;border:1px solid #E2E8F0;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:hidden}
+.sheet::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:linear-gradient(90deg,#004C94,#006ECF 45%,#00D4C6)}
+h1{font:500 clamp(1.4rem,4vw,2.4rem) 'Inter',sans-serif;letter-spacing:.3em;text-transform:uppercase;margin:0}
+.name{font:600 clamp(1.6rem,4.5vw,2.8rem) 'Inter',sans-serif;letter-spacing:-.02em;background:linear-gradient(90deg,#004C94,#006ECF 45%,#0FA69D);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+p{margin:0;font-size:clamp(.85rem,1.6vw,1.1rem);color:#52647A}
+.btn{margin-top:16px;align-self:center;padding:9px 18px;border:0;border-radius:8px;background:linear-gradient(135deg,#006ECF,#0FA69D);color:#fff;font:500 .95rem 'Inter';cursor:pointer}
+@media print{body{background:#fff;padding:0}.btn{display:none}}</style></head><body>
+<div class="sheet"><p>Скрипторий · {{ year }}</p><h1>Сертификат</h1><p>награждается</p><div class="name">{{ me.name }}</div>
+<p>за {{ me.n }} занятий, где код был написан своими руками,<br>и {{ me.points }} баллов.</p>
+<p><b>Уровень: {{ me.level }} · Место в рейтинге: {{ me.rank }}</b></p>
+<button class="btn" onclick="print()">Распечатать или сохранить в PDF</button></div></body></html>

@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}{% block body %}
+<main class="hero">
+  <h1>Пиши код <span class="hl">своими руками</span></h1>
+  <p class="lead">Преподаватель показывает код, студенты повторяют его у себя. Скрипторий показывает, кто в занятии, кто закончил, и ведёт рейтинг года.</p>
+  <div class="roles">
+    <a class="role" href="{% if role == 'teacher' %}{% url 'home' %}{% else %}{% url 'login' 'teacher' %}{% endif %}">
+      <h2>Преподаватель</h2><p>Откройте занятие, выложите код и следите за классом в реальном времени.</p>
+      <span class="go">{% if role == 'teacher' %}Открыть мой кабинет{% else %}Войти как преподаватель{% endif %}</span></a>
+    <a class="role" href="{% if role == 'student' %}{% url 'home' %}{% else %}{% url 'login' 'student' %}{% endif %}">
+      <h2>Студент</h2><p>Входите по PIN, копируйте код преподавателя, набирайте баллы и растите в рейтинге.</p>
+      <span class="go">{% if role == 'student' %}Открыть мою доску{% else %}Войти как студент{% endif %}</span></a>
+  </div>
+  {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}" class="muted" style="margin-top:22px">{% csrf_token %}Вы вошли как <b>{{ me_name }}</b>. <button class="link" style="margin:0">Выйти и войти под другим аккаунтом</button></form>{% endif %}
+</main>{% endblock %}

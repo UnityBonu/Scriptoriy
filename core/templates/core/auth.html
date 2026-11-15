@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}{% block title %}{{ rname }} · Скрипторий{% endblock %}
+{% block body %}
+<main class="card narrow">
+  <h1>{{ rname }}: вход</h1>
+  <form method="post" style="margin-top:18px">{% csrf_token %}{{ form.as_p }}<button class="btn" style="width:100%">Войти</button></form>
+  <p class="muted" style="margin-top:14px">Здесь впервые? Введите имя, фамилию и придуманный пароль, аккаунт создастся сам. <a href="/">Сменить роль</a></p>
+</main>{% endblock %}
