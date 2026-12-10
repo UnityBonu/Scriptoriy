@@ -1,9 +1,8 @@
 {% extends "core/base.html" %}{% block body %}
-<main class="wrap"><h1>Доска преподавателя</h1>
-<div class="cols" style="margin-top:18px">
- <section class="card"><h3>Код класса</h3><div class="code-chip">{{ class_code }}</div>
-  <p class="muted" style="margin-top:12px">Студент вводит его при регистрации или на своей доске. Только студенты из списка считаются в диаграмме «Не заходили».</p></section>
- <section class="card"><h3>Мой класс <span id="rcount"></span></h3><div id="roster" class="roster"><p class="muted">Пока никого. Раздайте код класса.</p></div></section>
+<main class="wrap"><div class="banner"><div><h1>Доска преподавателя</h1><span class="muted">Студент вводит код класса при регистрации или на своей доске. Только студенты из списка считаются в «Не заходили».</span></div>
+ <div><span class="code-label">Код класса</span><div class="code-chip">{{ class_code }}</div></div></div>
+<div class="cols">
+ <section class="card k-green"><h3>Мой класс <span id="rcount"></span></h3><div id="roster" class="roster"><p class="muted">Пока никого. Раздайте код класса.</p></div></section>
 </div>
 <h2>Новое занятие</h2>
 <form method="post" action="{% url 'lesson_new' %}" class="row">{% csrf_token %}

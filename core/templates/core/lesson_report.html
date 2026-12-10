@@ -2,18 +2,20 @@
 <main class="wrap"><div class="row spread"><div><h1>Итоги: {{ lesson.title }}</h1><span class="muted">{{ lesson.created|date:"d.m.Y H:i" }}</span></div>
 <a class="btn ghost" href="{% url 'home' %}">К занятиям</a></div>
 <div class="row dn-row"><div class="donut big" id="dn"><span id="dpct"></span></div><ul class="legend2" id="dleg"></ul></div>
-<div class="cols"><section class="card"><h3>Закончили</h3><ul id="l1" class="names"></ul></section>
-<section class="card"><h3>Не успели</h3><ul id="l2" class="names"></ul></section>
-<section class="card"><h3>Не заходили</h3><ul id="l3" class="names"></ul></section></div></main>
+<div class="cols"><section class="card k-green"><h3>Закончили</h3><ul id="l1" class="names"></ul></section>
+<section class="card k-sky"><h3>Не успели</h3><ul id="l2" class="names"></ul></section>
+<section class="card k-deep"><h3>Не заходили</h3><ul id="l3" class="names"></ul></section></div></main>
 <script>
 (async () => {
   const d = await api('/api/lesson/{{ lesson.pk }}/state/'), A = d.students;
   const a = A.filter(s => s.status === 'done'), b = A.filter(s => s.id && s.status !== 'done'), c = A.filter(s => !s.id);
-  donut(dn, dpct, a.length, b.length, c.length);
-  dleg.innerHTML = `<li><i class="dot k-done"></i>Закончили: ${a.length}</li><li><i class="dot k-prog"></i>Не успели: ${b.length}</li><li><i class="dot k-none"></i>Не заходили: ${c.length}</li>`;
+  const extra = Math.max(0, (+localStorage.getItem('classSize') || 0) - A.filter(s => s.id).length - c.length);   // студенты без аккаунта в списке
+  const cn = c.length + extra;
+  donut(dn, dpct, a.length, b.length, cn);
+  dleg.innerHTML = `<li><i class="dot k-done"></i>Закончили: ${a.length}</li><li><i class="dot k-prog"></i>Не успели: ${b.length}</li><li><i class="dot k-none"></i>Не заходили: ${cn}</li>`;
   const li = (s, x) => `<li>${esc(s.name)}${x ? ' <span class="muted">' + x + '</span>' : ''}</li>`;
   l1.innerHTML = a.map(s => li(s, '+' + s.points + (s.place ? ' · ' + s.place + '-й' : ''))).join('') || '<li class="muted">Никого</li>';
   l2.innerHTML = b.map(s => li(s)).join('') || '<li class="muted">Никого</li>';
-  l3.innerHTML = c.map(s => li(s)).join('') || '<li class="muted">Никого</li>';
+  l3.innerHTML = c.map(s => li(s)).join('') + (extra ? `<li class="muted">и ещё ${extra} без аккаунта</li>` : '') || '<li class="muted">Никого</li>';
 })();
 </script>{% endblock %}
