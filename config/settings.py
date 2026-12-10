@@ -1,8 +1,22 @@
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = "dev-change-me"
-DEBUG = True
-ALLOWED_HOSTS = ["*"]
+
+# Секреттер кодго жазылбайт: алар айлана-чөйрө өзгөрмөлөрүнөн (environment variables) окулат.
+# Тизмеси .env.example файлында.
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "dev-only-insecure-key-change-me"
+    else:
+        raise ImproperlyConfigured("DJANGO_DEBUG=0 болгондо DJANGO_SECRET_KEY коюлушу керек")
+
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "").split(",") if h.strip()]
 INSTALLED_APPS = ["django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
                   "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles", "core"]
 MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
@@ -22,7 +36,12 @@ LOGIN_URL = "landing"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "landing"
 
-TEACHER_CODE = "skriptoriy"   # код для регистрации преподавателей (поменяйте!)
+TEACHER_CODE = os.environ.get("TEACHER_CODE", "")   # код для регистрации преподавателей
+if not TEACHER_CODE:
+    if DEBUG:
+        TEACHER_CODE = "dev-teacher-code"
+    else:
+        raise ImproperlyConfigured("DJANGO_DEBUG=0 болгондо TEACHER_CODE коюлушу керек")
 CERT_POINTS = 300             # баллов за год для сертификата
 LESSON_POINTS = 20            # баллов за каждое сданное занятие
 SPEED_BONUS = {1: 10, 2: 5, 3: 3}   # бонус тем, кто сдал первым, вторым, третьим

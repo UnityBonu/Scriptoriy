@@ -98,9 +98,12 @@ class LoginForm(forms.Form):
     last_name = forms.CharField(label="Фамилия", max_length=60)
     password = forms.CharField(label="Пароль", widget=forms.PasswordInput)
     class_code = forms.CharField(label="Код класса", max_length=8, required=False, help_text="Его даёт преподаватель. Можно ввести позже на своей доске.")
+    teacher_code = forms.CharField(label="Код преподавателя", max_length=60, required=False, widget=forms.PasswordInput,
+                                   help_text="Нужен только при первой регистрации преподавателя.")
     def __init__(self, *a, role="student", **k):
         super().__init__(*a, **k)
         if role != "student": del self.fields["class_code"]
+        if role != "teacher": del self.fields["teacher_code"]
 def link_class(user, teacher_profile):
     pr = Profile.objects.get_or_create(user=user, defaults={"role": "student"})[0]
     if not pr.teacher_id: pr.teacher = teacher_profile.user; pr.save()
@@ -128,6 +131,8 @@ def login_view(request, role):
             form.add_error(None, f"Под этим именем уже есть аккаунт «{ROLES[other]}». Вернитесь на главную и выберите другую роль.")
         elif len(pw) < 4:
             form.add_error("password", "Придумайте пароль не короче 4 символов.")
+        elif role == "teacher" and not hmac.compare_digest(c.get("teacher_code") or "", settings.TEACHER_CODE):
+            form.add_error("teacher_code", "Неверный код преподавателя.")
         else:
             u = User.objects.create_user(make_username(f, l), password=pw, first_name=f, last_name=l)
             tp = Profile.objects.filter(role="teacher")
