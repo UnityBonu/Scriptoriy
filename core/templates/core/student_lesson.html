@@ -4,9 +4,9 @@
 <div id="tbar" class="tbar" hidden><span>Осталось времени</span><b id="tleft">00:00</b><span id="tmsg"></span></div>
 <main class="wrap">
 <div class="panel-head"><div><h1>{{ lesson.title }}</h1><span class="muted">Код преподавателя. Скопируйте его в свой редактор.</span></div>
-<div class="row"><button class="btn ghost" id="helpbtn">Нужна помощь</button><button class="btn ghost" id="copybtn">Копировать</button><button class="btn" id="fin">Я закончил(а)</button></div></div>
+<div class="row"><button class="btn ghost" id="helpbtn">Нужна помощь</button><button class="btn ghost" id="copybtn">Копировать</button><button class="btn go-green" id="fin">Я закончил(а)</button></div></div>
 
-<div id="result" class="card" {% if not part.finished_at %}hidden{% endif %} style="margin-bottom:16px"><h3>Готово, преподаватель знает</h3>
+<div id="result" class="card k-green" {% if not part.finished_at %}hidden{% endif %} style="margin-bottom:16px"><h3>Готово, преподаватель знает</h3>
 <p class="big"><span id="rpts">{{ part.points }}</span> <small>баллов за занятие</small></p><p id="rbonus" class="muted"></p><a href="{% url 'home' %}">На мою доску</a></div>
 
 <div class="tabs" id="tabs"></div>

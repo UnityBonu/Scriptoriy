@@ -1,19 +1,19 @@
 {% extends "core/base.html" %}{% block body %}
-<main class="wrap"><h1>Доска студента</h1>{% if cls_teacher %}<p class="muted">Ваш преподаватель: {{ cls_teacher }}</p>{% endif %}
+<main class="wrap"><div class="banner"><div><h1>Доска студента</h1><span class="muted">{% if cls_teacher %}Ваш преподаватель: {{ cls_teacher }}{% else %}Введите PIN занятия или код класса{% endif %}</span></div></div>
 {% for m in messages %}<p class="err">{{ m }}</p>{% endfor %}
-<div class="cols" style="margin-top:18px">
-  <section class="card"><h3>Войти на занятие</h3><p class="muted">Введите PIN с экрана преподавателя</p>
+<div class="cols">
+  <section class="card k-sky"><h3>Войти на занятие</h3><p class="muted">Введите PIN с экрана преподавателя</p>
     <form method="post" action="{% url 'join' %}">{% csrf_token %}<input class="pin" name="pin" maxlength="6" inputmode="numeric" placeholder="000000"><button class="btn" style="width:100%">Войти</button></form></section>
-  <section class="card"><h3>Уровень: {{ lv.name }}</h3>
+  <section class="card k-teal"><h3>Уровень: {{ lv.name }}</h3>
     <div class="bar"><i style="width:{{ lv.progress }}%"></i></div>
     <p class="muted">{% if lv.next_name %}До уровня «{{ lv.next_name }}» осталось {{ lv.need }} баллов{% else %}Максимальный уровень. Вы хранитель кода.{% endif %}</p>
     <p class="big">{{ pts }} <small>баллов за {{ year }} год</small></p>
     <p class="muted">{% if me %}Место в рейтинге: {{ me.rank }} · занятий: {{ me.n }}{% else %}Завершите первое занятие, и вы появитесь в рейтинге.{% endif %}</p></section>
-  <section class="card"><h3>Сертификат года</h3>
+  <section class="card k-deep"><h3>Сертификат года</h3>
     {% if cert_ok %}<p>Он ваш. Откройте и распечатайте.</p><a class="btn" href="{% url 'certificate' %}">Открыть сертификат</a>
     {% else %}<p class="muted">Откроется после {{ cert_points }} баллов или при попадании в тройку лучших.</p>{% endif %}
     <p><a href="{% url 'rating' %}">Смотреть рейтинг и призы</a></p></section>
-  {% if not cls_teacher %}<section class="card"><h3>Код класса</h3><p class="muted">Введите код, который дал преподаватель, чтобы попасть в список класса.</p>
+  {% if not cls_teacher %}<section class="card k-green"><h3>Код класса</h3><p class="muted">Введите код, который дал преподаватель, чтобы попасть в список класса.</p>
     <form method="post" action="{% url 'join_class' %}" class="row">{% csrf_token %}<input name="code" maxlength="8" placeholder="ABC123" style="text-transform:uppercase"><button class="btn">Добавить</button></form></section>{% endif %}
 </div>
 <h2>Последние занятия</h2>

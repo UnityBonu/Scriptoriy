@@ -2,16 +2,16 @@
 {% block head %}{% include "core/cm.html" %}{% endblock %}
 {% block body %}
 <main class="wrap">
-<div class="row spread"><div><h1>{{ lesson.title }}</h1><span class="muted">Студенты вводят PIN на своей доске. Он меняется каждую минуту, вошедшие остаются в занятии.</span></div>
+<div class="row spread" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><h1>{{ lesson.title }}</h1><span class="muted">Студенты вводят PIN на своей доске. Он меняется каждую минуту, вошедшие остаются в занятии.</span></div>
 <div><div class="pinbox"><span id="pin">······</span></div><small id="ttl" class="muted pin-ttl"></small></div></div>
 
 <div class="cols ctl">
- <section class="card"><h3>Таймер</h3><div class="row wrap-row"><input id="tmin" type="number" min="1" max="240" value="10" style="width:64px"><span class="muted">мин</span>
+ <section class="card k-sky"><h3>Таймер</h3><div class="row wrap-row"><input id="tmin" type="number" min="1" max="240" value="10" style="width:58px;padding-inline:8px"><span class="muted">мин</span>
   <button class="btn sm" id="tstart">Запустить</button><button class="btn ghost sm" id="tstop">Стоп</button></div><p class="big" id="tshow">--:--</p></section>
- <section class="card"><h3>Сообщение студентам</h3>
+ <section class="card k-deep"><h3>Сообщение студентам</h3>
   <div class="chips"><button class="chip" data-t="Внимание на доску!">Внимание на доску</button><button class="chip" data-t="Остановитесь и слушаем">Остановитесь, слушаем</button><button class="chip" data-t="Проверяем работы, заканчиваем">Заканчиваем</button></div>
-  <div class="row"><input id="bctext" placeholder="Своё сообщение"><button class="btn" id="bcsend">Отправить</button></div></section>
- <section class="card"><h3>Уведомления</h3>
+  <div class="row"><input id="bctext" placeholder="Сообщение"><button class="btn" id="bcsend">Отправить</button></div></section>
+ <section class="card k-teal"><h3>Уведомления</h3>
   <label class="fld">Вибрация, когда все закончили<select id="vib"><option value="off">Без вибрации</option><option value="short">Короткая</option><option value="double">Двойная</option><option value="long">Длинная</option><option value="sos">Морзе: SOS</option></select></label>
   <label class="chk"><input type="checkbox" id="snd"> Звук «динь-динь» при завершении</label>
   <div class="row wrap-row"><button class="btn ghost sm" id="ntf">Уведомления браузера</button><button class="btn ghost sm" id="test">Проверить</button></div></section>
@@ -19,7 +19,7 @@
 
 <div class="row spread"><div class="legend"><span><i class="dot active"></i>в занятии</span><span><i class="dot done"></i>закончил</span><span><i class="dot offline"></i>нет связи</span><span><i class="dot waiting"></i>на сайте, не в занятии</span><span><i class="dot absent"></i>не в сети</span></div><b id="count" class="muted"></b></div>
 <div class="bar"><i id="prog" style="width:0"></i></div>
-<div class="row dn-row"><div class="donut" id="dn"><span id="dpct"></span></div><ul class="legend2" id="dleg"></ul></div>
+<div class="row dn-row"><div class="donut" id="dn"><span id="dpct"></span></div><ul class="legend2" id="dleg"></ul><label class="fld" style="margin:0 0 0 auto;max-width:190px">Всего студентов в классе<input id="csize" type="number" min="0" max="500" placeholder="например, 18"><span class="muted" style="font-weight:500">Нужно, чтобы посчитать «Не заходили»</span></label></div>
 <div id="grid" class="grid"><p class="muted">Ждём студентов…</p></div>
 
 <h2>Код занятия <span class="muted" id="saved"></span></h2>
@@ -76,13 +76,16 @@ endbtn.onclick = async () => { if (confirm('Закрыть занятие? Ст�
 
 // ---- живая доска ----
 const done = new Set(); let first = true, left = 0, allDone = false;
+const SK = 'classSize'; const classSize = () => Math.max(0, +localStorage.getItem(SK) || 0);
+csize.value = classSize() || ''; csize.oninput = () => { localStorage.setItem(SK, csize.value || '0'); poll(); };
 async function poll() {
   try {
     const d = await api(`/api/lesson/${pk}/state/`), all = d.students, P = all.filter(s => s.id), n = P.length, f = P.filter(s => s.status === 'done').length;
     if (pin.textContent !== d.pin) pin.textContent = d.pin; left = d.ttl;
     tEnd = d.timer ? performance.now() / 1000 + d.timer.remaining : 0;
     count.textContent = n ? `Закончили: ${f} из ${n}` : ''; prog.style.width = n ? (f * 100 / n) + '%' : '0';
-    const absent = all.length - n;   // есть в списке класса, но в этом занятии не участвует
+    // не заходили = больше из двух: «есть в списке класса, но не вошёл» и «указанный размер класса минус вошедшие»
+    const absent = Math.max(all.length - n, classSize() - n);
     donut(dn, dpct, f, n - f, absent);
     dleg.innerHTML = `<li><i class="dot k-done"></i>Закончили: ${f}</li><li><i class="dot k-prog"></i>В процессе: ${n - f}</li><li><i class="dot k-none"></i>Не заходили: ${absent}</li>`;
     P.forEach(s => { if (s.status === 'done' && !done.has(s.id)) { done.add(s.id); if (!first) { toast(`${s.name} закончил(а)`); notify('one'); } } });

@@ -1,14 +1,19 @@
 {% extends "core/base.html" %}{% block body %}
 <main class="hero">
-  <h1>Пиши код <span class="hl">своими руками</span></h1>
-  <p class="lead">Преподаватель показывает код, студенты повторяют его у себя. Скрипторий показывает, кто в занятии, кто закончил, и ведёт рейтинг года.</p>
-  <div class="roles">
-    <a class="role" href="{% if role == 'teacher' %}{% url 'home' %}{% else %}{% url 'login' 'teacher' %}{% endif %}">
-      <h2>Преподаватель</h2><p>Откройте занятие, выложите код и следите за классом в реальном времени.</p>
-      <span class="go">{% if role == 'teacher' %}Открыть мой кабинет{% else %}Войти как преподаватель{% endif %}</span></a>
-    <a class="role" href="{% if role == 'student' %}{% url 'home' %}{% else %}{% url 'login' 'student' %}{% endif %}">
-      <h2>Студент</h2><p>Входите по PIN, копируйте код преподавателя, набирайте баллы и растите в рейтинге.</p>
-      <span class="go">{% if role == 'student' %}Открыть мою доску{% else %}Войти как студент{% endif %}</span></a>
+  <div>
+    <span class="tag up u1"><i></i>Занятия по программированию</span>
+    <h1 class="up u2">Пиши код<br><span class="gtext">своими руками</span></h1>
+    <p class="lead up u3">Преподаватель <b>показывает код</b>, студенты <b>повторяют его у себя</b>. Скрипторий видит, кто в занятии и кто закончил, и ведёт рейтинг года.</p>
+    <div class="actions up u4">
+      <a class="btn" href="{% if role == 'teacher' %}{% url 'home' %}{% else %}{% url 'login' 'teacher' %}{% endif %}">{% if role == 'teacher' %}Открыть мой кабинет{% else %}Я преподаватель{% endif %}</a>
+      <a class="btn ghost" href="{% if role == 'student' %}{% url 'home' %}{% else %}{% url 'login' 'student' %}{% endif %}">{% if role == 'student' %}Открыть мою доску{% else %}Я студент{% endif %}</a>
+    </div>
+    <div class="facts up u4"><span style="--c:#1DBD8E">Вход по PIN</span><span style="--c:#006ECF">Живая доска класса</span><span style="--c:#00D4C6">Рейтинг года</span></div>
+    {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}" class="muted" style="margin-top:22px">{% csrf_token %}Вы вошли как <b>{{ me_name }}</b>. <button class="link" style="margin:0">Выйти и войти под другим аккаунтом</button></form>{% endif %}
   </div>
-  {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}" class="muted" style="margin-top:22px">{% csrf_token %}Вы вошли как <b>{{ me_name }}</b>. <button class="link" style="margin:0">Выйти и войти под другим аккаунтом</button></form>{% endif %}
+  <div class="win up u3" aria-hidden="true">
+    <div class="win-bar"><i></i><i></i><i></i><span>index.html</span></div>
+    <pre class="win-code"><span class="ln" style="animation-delay:0.25s"><span class="c">&lt;!-- урок: делаем кнопку --&gt;</span></span><span class="ln" style="animation-delay:0.53s"><span class="t">&lt;button</span> <span class="a">class</span>=<span class="s">"btn"</span><span class="t">&gt;</span></span><span class="ln" style="animation-delay:0.81s">  Нажми меня</span><span class="ln" style="animation-delay:1.09s"><span class="t">&lt;/button&gt;</span></span><span class="ln" style="animation-delay:1.37s"></span><span class="ln" style="animation-delay:1.65s"><span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">"script.js"</span><span class="t">&gt;&lt;/script&gt;</span><span class="cursor"></span></span></pre>
+    <div class="live"><b>Закончили: 8 из 12</b><div class="bar"><i></i></div><small>2 просят помощи</small></div>
+  </div>
 </main>{% endblock %}
